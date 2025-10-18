@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>What Cookie Are You? 🍪</title>
+<style>
+  /* ---------- Base (Innocent) Styles ---------- */
+  :root {
+    --bg: #f9fafb;
+    --card: #ffffff;
+    --text: #111827;
+    --accent: #ff8a00;
+    --muted: #6b7280;
+    --ok: #10b981;
+    --danger: #ef4444;
+    --dark-bg: #0b0b0e;
+    --dark-text: #e5e7eb;
+  }
+  html, body {
+    height: 100%;
+  }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+    background: radial-gradient(1200px 800px at 20% 0%, #fff, var(--bg));
+    color: var(--text);
+    display: grid;
+    place-items: center;
+  }
+  .app {
+    width: min(720px, 92vw);
+    background: var(--card);
+    border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.08), 0 6px 20px rgba(0,0,0,.05);
+    overflow: clip;
+    border: 1px solid rgba(0,0,0,.06);
+  }
+  header {
+    padding: 28px 26px 10px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .logo {
+    width: 42px; height: 42px; border-radius: 12px;
+    background: conic-gradient(from 0deg, #ffd89c, #ffecd2, #ffd89c);
+    display: grid; place-items: center;
+    font-weight: 800;
+    color: #7c3aed;
+    box-shadow: inset 0 0 0 2px #fff, 0 5px 18px rgba(255,138,0,.25);
+  }
+  h1 {
+    font-size: clamp(22px, 3vw, 28px);
+    margin: 0;
+  }
+  .sub {
+    color: var(--muted);
+    font-size: 14px;
+    margin-top: 2px;
+  }
+  main {
+    padding: 20px 26px 28px;
+  }
+  .card {
+    background: linear-gradient(180deg, #ffffff, #fffdf9);
+    border: 1px solid rgba(0,0,0,.05);
+    border-radius: 16px;
+    padding: 18px;
+  }
+  .q {
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .choices {
+    display: grid;
+    gap: 10px;
+    margin: 12px 0 6px;
+  }
+  .choice {
+    border: 1px solid rgba(0,0,0,.07);
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: #fff;
+    cursor: pointer;
+    transition: transform .08s ease, box-shadow .08s ease, background .2s ease;
+  }
+  .choice:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(0,0,0,.06);}
+  .choice:active { transform: translateY(0); }
+  .actions {
+    display: flex; gap: 12px; margin-top: 14px; align-items: center;
+  }
+  .btn {
+    appearance: none; border: 0; cursor: pointer;
+    padding: 12px 16px; border-radius: 12px;
+    background: linear-gradient(180deg, #ffb457, var(--accent));
+    color: #222; font-weight: 700; letter-spacing: .2px;
+    box-shadow: 0 10px 20px rgba(255,138,0,.25);
+  }
+  .btn.secondary {
+    background: #eef2ff; color: #3730a3; box-shadow: none; font-weight: 600;
+  }
+  .muted { color: var(--muted); font-size: 13px; }
+
+  /* Progress / fake loading */
+  .loading {
+    display: none;
+    margin-top: 16px;
+  }
+  .bar {
+    height: 10px; border-radius: 999px; background: #f3f4f6; overflow: hidden;
+    border: 1px solid rgba(0,0,0,.06);
+  }
+  .bar > .fill {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(90deg, #34d399, #10b981);
+    transition: width .25s ease;
+  }
+  .loading .hint { margin-top: 8px; font-size: 13px; color: var(--muted); }
+
+  /* ---------- Horror Reveal Styles ---------- */
+  .reveal body, body.reveal {
+    background: var(--dark-bg);
+    color: var(--dark-text);
+  }
+
+  /* Fullscreen overlay for scare */
+  .scare {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    display: none; /* becomes grid on reveal */
+    place-items: center;
+    z-index: 9999;
+  }
+  .scare.visible { display: grid; }
+
+  /* The scary image fills the screen */
+  .scare img {
+    width: 100vw; height: 100vh; object-fit: cover;
+    filter: contrast(120%) saturate(120%) brightness(95%);
+    animation: flicker 120ms infinite steps(2, end);
+  }
+
+  /* Flicker / Shake / Glitch effects */
+  @keyframes flicker {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .92; }
+  }
+  .shake {
+    animation: shake .35s infinite linear;
+  }
+  @keyframes shake {
+    0% { transform: translate(0,0) rotate(0); }
+    20% { transform: translate(-2px,1px) rotate(-.3deg); }
+    40% { transform: translate(2px,-1px) rotate(.2deg); }
+    60% { transform: translate(-1px,2px) rotate(.1deg); }
+    80% { transform: translate(1px,0) rotate(-.2deg); }
+    100% { transform: translate(0,0) rotate(0); }
+  }
+
+  /* Subtle glitch scanlines overlay */
+  .scanlines::after {
+    content: "";
+    position: fixed; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(255,255,255,.02),
+      rgba(255,255,255,.02) 2px,
+      rgba(0,0,0,.04) 3px,
+      rgba(0,0,0,.04) 4px
+    );
+    mix-blend-mode: overlay;
+    animation: drift 3s linear infinite;
+  }
+  @keyframes drift {
+    from { transform: translateY(0); }
+    to { transform: translateY(-4px); }
+  }
+
+  /* When app toggles to "dark" just before reveal (subtle mood switch) */
+  .app.dark {
+    background: radial-gradient(800px 500px at 70% -10%, #0f0f14, #0b0b0e);
+    color: var(--dark-text);
+    border-color: rgba(255,255,255,.06);
+  }
+  .app.dark .card {
+    background: linear-gradient(180deg, #121218, #0d0d12);
+    border-color: rgba(255,255,255,.06);
+  }
+  .app.dark .choice { background: #121217; color: #e5e7eb; border-color: rgba(255,255,255,.06); }
+  .app.dark .btn.secondary { background: #151826; color: #c7d2fe; }
+
+  /* Accessibility: reduce motion preference */
+  @media (prefers-reduced-motion: reduce) {
+    .shake, .scare img { animation: none; }
+    .scanlines::after { animation: none; }
+  }
+</style>
+</head>
+<body>
+  <!-- Innocent App UI -->
+  <div class="app" id="app" aria-live="polite">
+    <header>
+      <div class="logo" aria-hidden="true">🍪</div>
+      <div>
+        <h1>What Cookie Are You?</h1>
+        <div class="sub">A wholesome, totally-normal personality quiz.</div>
+      </div>
+    </header>
+    <main>
+      <div class="card">
+        <div class="q">Pick a weekend vibe:</div>
+        <div class="choices" role="listbox" aria-label="Weekend vibe choices">
+          <button class="choice" type="button">Reading in the sun</button>
+          <button class="choice" type="button">Cooking with friends</button>
+          <button class="choice" type="button">Long nature walk</button>
+          <button class="choice" type="button">Movie marathon</button>
+        </div>
+        <div class="actions">
+          <button class="btn" id="startBtn" type="button" aria-describedby="safetyNote">Start Quiz</button>
+          <button class="btn secondary" type="button" id="luckyBtn">I'm Feeling Lucky</button>
+          <span class="muted" id="safetyNote">Takes ~5 seconds. Fun result guaranteed 🙂</span>
+        </div>
+
+        <!-- Fake loading / progress that runs ~5 seconds -->
+        <div class="loading" id="loading">
+          <div class="bar" aria-label="Loading progress">
+            <div class="fill" id="fill"></div>
+          </div>
+          <div class="hint" id="hint">Analyzing crumb structure…</div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Horror Overlay -->
+  <div class="scare scanlines" id="scare" aria-hidden="true">
+    <img
+      src="https://tse3.mm.bing.net/th/id/OIP.WgWt0KO4rvuBAqqb-sbq1AHaJo?cb=12ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3"
+      alt=""
+      id="scareImg"
+    />
+  </div>
+
+  <!-- Preloaded scream audio (mp3) -->
+  <audio id="scream" preload="auto">
+    <source src="https://cdn.pixabay.com/audio/2022/03/15/audio_d352ca7390.mp3" type="audio/mpeg" />
+  </audio>
+
+<script>
+  // ---------------- Utility helpers ----------------
+  const $ = (sel) => document.querySelector(sel);
+  const on = (el, ev, fn, opts) => el.addEventListener(ev, fn, opts);
+
+  const app = $('#app');
+  const startBtn = $('#startBtn');
+  const luckyBtn = $('#luckyBtn');
+  const loading = $('#loading');
+  const fill = $('#fill');
+  const hint = $('#hint');
+  const scare = $('#scare');
+  const scream = $('#scream');
+  const scareImg = $('#scareImg');
+
+  let loadingTimer = null;
+  let progressTimer = null;
+  let revealed = false;
+
+  const HINTS = [
+    'Analyzing crumb structure…',
+    'Measuring chocolate density…',
+    'Optimizing oven personality…',
+    'Checking sprinkle alignment…',
+    'Calibrating sweetness index…'
+  ];
+
+  // Update loading hints every ~900ms for fun
+  function cycleHints(i = 0) {
+    if (!loading.style.display) return;
+    hint.textContent = HINTS[i % HINTS.length];
+    return setTimeout(() => cycleHints(i + 1), 900);
+  }
+
+  // Fake progress bar from 0% to 100% in ~5 seconds
+  function runProgress(durationMs = 5000) {
+    const start = performance.now();
+    function step(now) {
+      const t = Math.min(1, (now - start) / durationMs);
+      const pct = Math.round(t * 100);
+      fill.style.width = pct + '%';
+      if (t < 1) {
+        progressTimer = requestAnimationFrame(step);
+      } else {
+        // after progress completes, reveal horror
+        reveal();
+      }
+    }
+    progressTimer = requestAnimationFrame(step);
+  }
+
+  // The main reveal: show image, play scream, apply effects.
+  async function reveal() {
+    if (revealed) return;
+    revealed = true;
+
+    // Subtle pre-switch to "dark" card styling a brief moment before reveal
+    app.classList.add('dark');
+
+    // Small delay for tension (~350ms), then full overlay
+    setTimeout(async () => {
+      scare.classList.add('visible');
+      scareImg.classList.add('shake');
+
+      // Try playing the scream. If it fails, try again on next user gesture.
+      try {
+        scream.currentTime = 0;
+        scream.volume = 1.0;
+        await scream.play();
+      } catch (err) {
+        // In case autoplay edge-cases appear, bind a one-time click to play:
+        const resume = async () => {
+          try { 
+            scream.currentTime = 0; 
+            await scream.play(); 
+          } catch (_) {}
+          document.removeEventListener('pointerdown', resume, true);
+          document.removeEventListener('keydown', resume, true);
+        };
+        document.addEventListener('pointerdown', resume, true);
+        document.addEventListener('keydown', resume, true);
+      }
+
+      // Make sure the page background goes fully dark
+      document.body.classList.add('reveal');
+    }, 350);
+  }
+
+  // Start the friendly flow: show loading and progress for ~5 seconds
+  function startFlow() {
+    if (revealed) return;
+    // Reset UI
+    loading.style.display = 'block';
+    fill.style.width = '0%';
+    cycleHints();
+    runProgress(5200); // ~5.2s to feel natural
+  }
+
+  // Choice buttons provide harmless interactivity
+  document.querySelectorAll('.choice').forEach((btn) => {
+    on(btn, 'click', () => {
+      btn.classList.add('chosen');
+      btn.style.background = '#f0fdfa';
+      btn.style.borderColor = 'rgba(16,185,129,.4)';
+    });
+  });
+
+  // Start Quiz button triggers the timered reveal
+  on(startBtn, 'click', () => {
+    startFlow();
+  });
+
+  // "I'm Feeling Lucky" appears to shortcut, but still runs a very short load
+  on(luckyBtn, 'click', () => {
+    if (revealed) return;
+    loading.style.display = 'block';
+    fill.style.width = '0%';
+    hint.textContent = 'Turbo-baking your destiny…';
+    cycleHints();
+    runProgress(2200); // quicker path (~2.2s)
+  });
+
+  // Keyboard: ESC stops the scream (pause + rewind)
+  on(document, 'keydown', (e) => {
+    if (e.key === 'Escape') {
+      scream.pause();
+      scream.currentTime = 0;
+    }
+  });
+
+  // Double-click anywhere to reset the whole page
+  on(document, 'dblclick', () => {
+    // Gentle fade-out before reload for style
+    document.body.style.transition = 'opacity .2s ease';
+    document.body.style.opacity = '0';
+    setTimeout(() => location.reload(), 180);
+  });
+
+  // Clean up timers on unload (not strictly necessary but neat)
+  on(window, 'beforeunload', () => {
+    if (loadingTimer) clearTimeout(loadingTimer);
+    if (progressTimer) cancelAnimationFrame(progressTimer);
+  });
+
+  // Extra: ensure audio is decoded early after first interaction for smoother playback
+  const primeAudio = () => {
+    // Attempt a silent play-resume sequence to warm up decoders without sound change
+    scream.muted = true;
+    scream.play().then(() => {
+      scream.pause();
+      scream.currentTime = 0;
+      scream.muted = false;
+    }).catch(() => {/* ignore */});
+    document.removeEventListener('pointerdown', primeAudio);
+  };
+  document.addEventListener('pointerdown', primeAudio, { once: true });
+
+</script>
+</body>
+</html>
